@@ -8,8 +8,9 @@ description: >-
   constructs a past-present-future Mermaid timeline, performs a four-quadrant
   hits/misses/time-bombs autopsy, and simulates branching strategic recommendations.
   Outputs natively in the user's language (or any requested language) as a BLUF
-  Markdown report + Artifact, and adapts any user-provided HTML template (or the
-  built-in multilingual template) into a standalone interactive HTML report.
+  Markdown report written to a `.md` file/Artifact (keeping chat replies compact
+  without pasting the full report wall of text), and adapts any user-provided HTML
+  template (or the built-in multilingual template) into a standalone interactive HTML report.
 ---
 
 # Project Forensic Analyst (Principal Reviewer Protocol)
@@ -86,7 +87,9 @@ Before writing the final response, run the 4-question Red-Team Gate in [analyst-
 ## Dual-Track Delivery & HTML Template Adaptation
 
 Follow [report-contract.md](./references/report-contract.md) for exact formatting and HTML slot mapping:
-1. **Mandatory Track 1 (Markdown + Artifact)**: Output the full BLUF Markdown report (including the Scorecard, Peer Benchmark table, and Mermaid timeline) in your response **and** save the exact report as a Markdown Artifact.
+1. **Mandatory Track 1 — File-First Markdown / Artifact (Anti-Chat-Flood)**:
+   - Write the **entire** 8-section BLUF Markdown report (Scorecard, Recon Ledger, Peer Benchmark, Reverse-Intent, Extrapolation, Mermaid timeline, 4Q Autopsy, Branching Simulations, Blind Spots & Interrogation) **only into the `.md` file / Artifact** (e.g., `forensic-review-<slug>.md`).
+   - **NEVER dump or duplicate the full report body into chat.** Keep the chat response strictly to a compact **Executive Pointer Card (<= 15 lines)** containing clickable file links (`.md` and `.html`), Verdict label + Overall Score, the 1–2 sentence Central Thesis, and at most 3 one-line critical highlights/decisions. (Only output the full report inline in chat if the user explicitly requests inline output or the environment has no file/artifact write capability.)
 2. **Track 2 (Template-Driven Interactive HTML Report)**:
    - **If the user provided a custom HTML template**: Read it in full, preserve its exact CSS, layout structure, and JS interactions, inject all forensic sections into its structure, localize all UI labels to the output language, and save the adapted standalone `.html` file.
    - **If no custom template was provided** (and HTML output is requested or paired): Adapt [report-template.html](./resources/report-template.html) by populating `<html lang="{{HTML_LANG}}">`, all `{{UI_*}}` localized chrome placeholders, header metadata slots, and `{{REPORT_DATA_JSON}}`, leaving zero unreplaced `{{...}}` tokens.
@@ -99,4 +102,4 @@ Follow [report-contract.md](./references/report-contract.md) for exact formattin
 - [ ] External peer benchmarks (2–3 real peers) grounded via `search_web`.
 - [ ] Output language strictly matches user request across Markdown, Artifact, Mermaid, and HTML chrome; foreign evidence quotes retain verbatim originals + translations.
 - [ ] Zero banned AI-slop phrases; every major bullet passes the Swappability Test and carries an evidence-tier tag.
-- [ ] Markdown Artifact saved (and HTML file verified to have zero unreplaced `{{...}}` placeholders if generated).
+- [ ] Full 8-section report written to `.md` file / Artifact and **NOT** pasted verbatim into chat (chat reply <= 15 lines); HTML file verified to have zero unreplaced `{{...}}` placeholders if generated.

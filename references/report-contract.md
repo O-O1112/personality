@@ -1,6 +1,6 @@
 # Report Output & Template-Driven HTML Adaptation Contract
 
-Every run MUST deliver **Track 1 (BLUF Markdown + Artifact)**, and supports **Track 2 (Interactive HTML Report)** whenever requested or paired.
+Every run MUST deliver **Track 1 (File-First BLUF Markdown `.md` Artifact + concise chat pointer card)**, and supports **Track 2 (Interactive HTML Report)** whenever requested or paired.
 
 ---
 
@@ -15,9 +15,18 @@ Every run MUST deliver **Track 1 (BLUF Markdown + Artifact)**, and supports **Tr
 
 ---
 
-## 2. Track 1 — BLUF Markdown & Artifact Skeleton
+## 2. Track 1 — File-First BLUF Markdown & Artifact Skeleton
 
-Save the exact rendered Markdown below as an Antigravity **Artifact** (with `UserFacing: true`, `RequestFeedback: false`) in addition to presenting it in the conversation:
+Write the **entire** rendered Markdown report below **exclusively into a `.md` Artifact / file** (e.g., `forensic-review-<slug>.md`, with `UserFacing: true`, `RequestFeedback: false`). **Do NOT paste the full report body into chat.**
+
+### Chat Response Contract (Anti-Chat-Flood)
+Keep the chat reply strictly to a crisp **Executive Pointer Card (<= 15 lines)**:
+- Clickable file links to the generated `.md` Artifact and `.html` report (if produced)
+- **Verdict** classification + **Overall Score**
+- **Central Thesis** (1–2 sentences)
+- Up to **3 one-line critical highlights / decisions**
+
+Strictly forbid duplicating tables, full timelines, 4-quadrant bullets, or branching simulations inside the chat bubble—unless the user explicitly asks for inline output or the current environment has no file/artifact write capability.
 
 ```markdown
 # Forensic Review: <Project Name / URL>
