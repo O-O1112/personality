@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="{{HTML_LANG}}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{REPORT_TITLE}}</title>
+  <!--
+    TEMPLATE PLACEHOLDER CONTRACT (see references/report-contract.md):
+    Metadata: {{HTML_LANG}}, {{REPORT_TITLE}}, {{TARGET_URL}}, {{TARGET_TYPE}},
+              {{ANALYZED_AT}}, {{VERDICT_LABEL}}, {{VERDICT_THESIS}}, {{OVERALL_SCORE}}
+    UI Chrome: {{UI_BADGE_ROLE}}, {{UI_NAV_VERDICT}}, {{UI_NAV_RECON}}, {{UI_NAV_INTENT}},
+               {{UI_NAV_EXTRAPOLATION}}, {{UI_NAV_TIMELINE}}, {{UI_NAV_AUTOPSY}},
+               {{UI_NAV_BRANCHES}}, {{UI_NAV_BLINDSPOTS}}, {{UI_LABEL_SCORECARD}},
+               {{UI_LABEL_TARGET}}, {{UI_LABEL_TYPE}}, {{UI_LABEL_DATE}}, {{UI_LABEL_OVERALL}},
+               {{UI_LABEL_RECON_LEDGER}}, {{UI_LABEL_BENCHMARK}}, {{UI_COL_PEER}},
+               {{UI_COL_OVERLAP}}, {{UI_COL_DELTA}}, {{UI_COL_LESSON}},
+               {{UI_LABEL_STATED_GOAL}}, {{UI_LABEL_LATENT_INTENT}}, {{UI_LABEL_CORE_BET}},
+               {{UI_LABEL_CONSTRAINTS}}, {{UI_LABEL_FALSIFICATION}}, {{UI_FILTER_ALL}},
+               {{UI_FILTER_PAST}}, {{UI_FILTER_PRESENT}}, {{UI_FILTER_FUTURE}},
+               {{UI_QUAD_HITS}}, {{UI_QUAD_MISSES}}, {{UI_QUAD_TIMEBOMBS}},
+               {{UI_QUAD_UNDERVALUED}}, {{UI_LABEL_OUTCOME}}, {{UI_LABEL_COST}},
+               {{UI_LABEL_FIRST_MOVE}}, {{UI_LABEL_KILL_TRIGGER}}, {{UI_LABEL_BLINDSPOTS}},
+               {{UI_LABEL_INTERROGATION}}, {{UI_BTN_PRINT}}
+    Data Payload: {{REPORT_DATA_JSON}}
+  -->
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --surface: #121821;
+      --surface-alt: #17202c;
+      --border: #253142;
+      --text: #e6edf5;
+      --muted: #93a4b8;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --hit: #10b981;
+      --miss: #ef4444;
+      --bomb: #f97316;
+      --bet: #38bdf8;
+      --font-sans: "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Hiragino Sans", system-ui, -apple-system, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--bet); text-decoration: none; word-break: break-all; }
+    a:hover { text-decoration: underline; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(11, 15, 20, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .nav-links a {
+      color: var(--muted);
+      font-size: 13px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .nav-links a:hover {
+      color: var(--text);
+      background: var(--surface);
+      border-color: var(--border);
+      text-decoration: none;
+    }
+
+    .btn {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 24px 64px;
+    }
+
+    .hero {
+      background: linear-gradient(145deg, var(--surface) 0%, #0f151e 100%);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 28px;
+      margin-bottom: 28px;
+    }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(22px, 3vw, 30px);
+      line-height: 1.25;
+    }
+    .verdict-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .verdict-pill {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .score-pill {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+    .thesis {
+      font-size: 17px;
+      margin: 0 0 18px;
+      color: #f3f7fb;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .meta-item span {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    section {
+      margin-bottom: 34px;
+      scroll-margin-top: 72px;
+    }
+    .section-title {
+      font-size: 19px;
+      margin: 0 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .score-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 10px;
+    }
+    .score-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .score-bar-track {
+      height: 7px;
+      background: var(--surface-alt);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+    .score-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--bet), var(--accent));
+      border-radius: 999px;
+    }
+    .score-details {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+    .plus-list li::marker { color: var(--hit); }
+    .minus-list li::marker { color: var(--miss); }
+    ul.compact { margin: 4px 0 0; padding-left: 18px; }
+    ul.compact li { margin-bottom: 4px; }
+
+    .fact-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .fact-list li {
+      padding: 10px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 14px;
+    }
+    .fact-list li:last-child { border-bottom: none; }
+
+    .tier-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-right: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--accent);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      text-align: left;
+    }
+    th, td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    .intent-card h3 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+    }
+    .intent-card p { margin: 0; font-size: 14px; }
+
+    .falsification-box {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      background: rgba(239, 68, 68, 0.08);
+      border-left: 3px solid var(--miss);
+      font-size: 13px;
+    }
+
+    .filter-bar, .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .timeline-track {
+      position: relative;
+      padding-left: 22px;
+      border-left: 2px solid var(--border);
+      display: grid;
+      gap: 14px;
+    }
+    .tl-node {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+    }
+    .tl-node::before {
+      content: "";
+      position: absolute;
+      left: -29px;
+      top: 18px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--bg);
+    }
+    .tl-node[data-phase="past"]::before { background: var(--bet); }
+    .tl-node[data-phase="present"]::before { background: var(--accent); }
+    .tl-node[data-phase="future"]::before { background: var(--bomb); }
+    .tl-meta {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .autopsy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .autopsy-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .autopsy-card.hits { border-top: 3px solid var(--hit); }
+    .autopsy-card.misses { border-top: 3px solid var(--miss); }
+    .autopsy-card.timebombs { border-top: 3px solid var(--bomb); }
+    .autopsy-card.undervalued { border-top: 3px solid var(--bet); }
+
+    .branch-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .branch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .branch-field {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 14px;
+    }
+    .branch-field strong {
+      display: block;
+      font-size: 12px;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .question-list {
+      padding-left: 20px;
+      margin: 0;
+    }
+    .question-list li {
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+
+    @media print {
+      body { background: #ffffff; color: #111827; }
+      .topbar, .filter-bar, .tab-bar, #btn-print { display: none !important; }
+      .hero, .card, .score-item, .tl-node, .autopsy-card, .branch-panel, .table-wrap {
+        background: #ffffff;
+        border-color: #d1d5db;
+        color: #111827;
+        break-inside: avoid;
+      }
+      .thesis { color: #111827; }
+      a { color: #1d4ed8; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <nav class="nav-links" aria-label="Section Navigation">
+        <a href="#sec-verdict">{{UI_NAV_VERDICT}}</a>
+        <a href="#sec-recon">{{UI_NAV_RECON}}</a>
+        <a href="#sec-intent">{{UI_NAV_INTENT}}</a>
+        <a href="#sec-extrapolation">{{UI_NAV_EXTRAPOLATION}}</a>
+        <a href="#sec-timeline">{{UI_NAV_TIMELINE}}</a>
+        <a href="#sec-autopsy">{{UI_NAV_AUTOPSY}}</a>
+        <a href="#sec-branches">{{UI_NAV_BRANCHES}}</a>
+        <a href="#sec-blindspots">{{UI_NAV_BLINDSPOTS}}</a>
+      </nav>
+      <button id="btn-print" class="btn" type="button" onclick="window.print()">{{UI_BTN_PRINT}}</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="sec-verdict" class="hero">
+      <div class="eyebrow">{{UI_BADGE_ROLE}}</div>
+      <h1>{{REPORT_TITLE}}</h1>
+      <div class="verdict-row">
+        <span class="verdict-pill">{{VERDICT_LABEL}}</span>
+        <span class="score-pill">{{UI_LABEL_OVERALL}}: {{OVERALL_SCORE}}</span>
+      </div>
+      <p class="thesis">{{VERDICT_THESIS}}</p>
+      <div class="meta-grid">
+        <div class="meta-item">
+          <span>{{UI_LABEL_TARGET}}</span>
+          <a href="{{TARGET_URL}}" target="_blank" rel="noopener noreferrer">{{TARGET_URL}}</a>
+        </div>
+        <div class="meta-item">
+          <span>{{UI_LABEL_TYPE}}</span>
+          <strong>{{TARGET_TYPE}}</strong>
+        </div>
+        <div class="meta-item">
+          <span>{{UI_LABEL_DATE}}</span>
+          <strong>{{ANALYZED_AT}}</strong>
+        </div>
+      </div>
+    </section>
+
+    <section id="sec-scorecard">
+      <h2 class="section-title">{{UI_LABEL_SCORECARD}}</h2>
+      <div id="scorecard-root"></div>
+    </section>
+
+    <section id="sec-recon">
+      <h2 class="section-title">{{UI_NAV_RECON}}</h2>
+      <div class="card" style="margin-bottom: 16px;">
+        <h3 style="margin-top:0; font-size:15px;">{{UI_LABEL_RECON_LEDGER}}</h3>
+        <ul id="recon-facts-root" class="fact-list"></ul>
+      </div>
+      <h3 style="margin: 0 0 10px; font-size:15px;">{{UI_LABEL_BENCHMARK}}</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{{UI_COL_PEER}}</th>
+              <th>{{UI_COL_OVERLAP}}</th>
+              <th>{{UI_COL_DELTA}}</th>
+              <th>{{UI_COL_LESSON}}</th>
+            </tr>
+          </thead>
+          <tbody id="peers-root"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="sec-intent">
+      <h2 class="section-title">{{UI_NAV_INTENT}}</h2>
+      <div class="grid-2">
+        <div class="card intent-card">
+          <h3>{{UI_LABEL_STATED_GOAL}}</h3>
+          <p id="intent-stated"></p>
+        </div>
+        <div class="card intent-card">
+          <h3>{{UI_LABEL_LATENT_INTENT}}</h3>
+          <p id="intent-genesis"></p>
+        </div>
+        <div class="card intent-card">
+          <h3>{{UI_LABEL_CORE_BET}}</h3>
+          <p id="intent-bet"></p>
+        </div>
+        <div class="card intent-card">
+          <h3>{{UI_LABEL_CONSTRAINTS}}</h3>
+          <p id="intent-constraints"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="sec-extrapolation">
+      <h2 class="section-title">{{UI_NAV_EXTRAPOLATION}}</h2>
+      <div id="extrapolation-root" class="grid-2"></div>
+    </section>
+
+    <section id="sec-timeline">
+      <h2 class="section-title">
+        <span>{{UI_NAV_TIMELINE}}</span>
+      </h2>
+      <div class="filter-bar" id="timeline-filters">
+        <button class="btn active" type="button" data-phase="all">{{UI_FILTER_ALL}}</button>
+        <button class="btn" type="button" data-phase="past">{{UI_FILTER_PAST}}</button>
+        <button class="btn" type="button" data-phase="present">{{UI_FILTER_PRESENT}}</button>
+        <button class="btn" type="button" data-phase="future">{{UI_FILTER_FUTURE}}</button>
+      </div>
+      <div id="timeline-root" class="timeline-track"></div>
+    </section>
+
+    <section id="sec-autopsy">
+      <h2 class="section-title">{{UI_NAV_AUTOPSY}}</h2>
+      <div class="tab-bar" id="autopsy-tabs">
+        <button class="btn active" type="button" data-quad="all">{{UI_FILTER_ALL}}</button>
+        <button class="btn" type="button" data-quad="hits">{{UI_QUAD_HITS}}</button>
+        <button class="btn" type="button" data-quad="misses">{{UI_QUAD_MISSES}}</button>
+        <button class="btn" type="button" data-quad="timebombs">{{UI_QUAD_TIMEBOMBS}}</button>
+        <button class="btn" type="button" data-quad="undervalued">{{UI_QUAD_UNDERVALUED}}</button>
+      </div>
+      <div id="autopsy-root" class="autopsy-grid"></div>
+    </section>
+
+    <section id="sec-branches">
+      <h2 class="section-title">{{UI_NAV_BRANCHES}}</h2>
+      <div class="tab-bar" id="branch-tabs"></div>
+      <div id="branch-root" class="branch-panel"></div>
+    </section>
+
+    <section id="sec-blindspots">
+      <h2 class="section-title">{{UI_NAV_BLINDSPOTS}}</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top:0; font-size:15px;">{{UI_LABEL_BLINDSPOTS}}</h3>
+          <ul id="blindspots-root" class="compact"></ul>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0; font-size:15px;">{{UI_LABEL_INTERROGATION}}</h3>
+          <ol id="interrogation-root" class="question-list"></ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script id="report-data" type="application/json">{{REPORT_DATA_JSON}}</script>
+  <script>
+    (function () {
+      "use strict";
+
+      function el(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        return node;
+      }
+
+      var rawNode = document.getElementById("report-data");
+      var data = null;
+      if (rawNode) {
+        var rawText = (rawNode.textContent || "").trim();
+        if (rawText && rawText.indexOf("{{") !== 0) {
+          try {
+            data = JSON.parse(rawText);
+          } catch (err) {
+            data = null;
+          }
+        }
+      }
+
+      if (!data) {
+        data = {
+          scorecard: [],
+          recon_facts: [{ tag: "[TEMPLATE]", text: "Populate {{REPORT_DATA_JSON}} with structured forensic report JSON." }],
+          peers: [],
+          intent: { stated_goal: "-", genesis_intent: "-", core_bet: "-", constraints: "-" },
+          extrapolations: [],
+          timeline: [],
+          autopsy: { hits: [], misses: [], timebombs: [], undervalued: [] },
+          branches: [],
+          blind_spots: [],
+          interrogation: []
+        };
+      }
+
+      var labels = {
+        falsification: "{{UI_LABEL_FALSIFICATION}}",
+        hits: "{{UI_QUAD_HITS}}",
+        misses: "{{UI_QUAD_MISSES}}",
+        timebombs: "{{UI_QUAD_TIMEBOMBS}}",
+        undervalued: "{{UI_QUAD_UNDERVALUED}}",
+        outcome: "{{UI_LABEL_OUTCOME}}",
+        cost: "{{UI_LABEL_COST}}",
+        first_move: "{{UI_LABEL_FIRST_MOVE}}",
+        kill_trigger: "{{UI_LABEL_KILL_TRIGGER}}"
+      };
+
+      // Scorecard
+      var scRoot = document.getElementById("scorecard-root");
+      (data.scorecard || []).forEach(function (item) {
+        var card = el("div", "score-item");
+        var head = el("div", "score-head");
+        head.appendChild(el("strong", "", item.dimension || ""));
+        head.appendChild(el("span", "score-pill", String(item.score || 0) + " / 10"));
+        card.appendChild(head);
+
+        var track = el("div", "score-bar-track");
+        var fill = el("div", "score-bar-fill");
+        var pct = Math.max(0, Math.min(100, (Number(item.score) || 0) * 10));
+        fill.style.width = pct + "%";
+        track.appendChild(fill);
+        card.appendChild(track);
+
+        var details = el("div", "score-details");
+        var plusUl = el("ul", "compact plus-list");
+        (item.plus || []).forEach(function (p) { plusUl.appendChild(el("li", "", "+ " + p)); });
+        var minusUl = el("ul", "compact minus-list");
+        (item.minus || []).forEach(function (m) { minusUl.appendChild(el("li", "", "- " + m)); });
+        details.appendChild(plusUl);
+        details.appendChild(minusUl);
+        card.appendChild(details);
+        scRoot.appendChild(card);
+      });
+
+      // Recon facts
+      var factsRoot = document.getElementById("recon-facts-root");
+      (data.recon_facts || []).forEach(function (fact) {
+        var li = el("li");
+        li.appendChild(el("span", "tier-badge", fact.tag || "[EVIDENCE]"));
+        li.appendChild(document.createTextNode(fact.text || ""));
+        factsRoot.appendChild(li);
+      });
+
+      // Peer benchmark
+      var peersRoot = document.getElementById("peers-root");
+      (data.peers || []).forEach(function (peer) {
+        var tr = el("tr");
+        tr.appendChild(el("td", "", peer.name || ""));
+        tr.appendChild(el("td", "", peer.overlap || ""));
+        tr.appendChild(el("td", "", peer.delta || ""));
+        tr.appendChild(el("td", "", peer.lesson || ""));
+        peersRoot.appendChild(tr);
+      });
+
+      // Intent
+      var intent = data.intent || {};
+      document.getElementById("intent-stated").textContent = intent.stated_goal || "";
+      document.getElementById("intent-genesis").textContent = intent.genesis_intent || "";
+      document.getElementById("intent-bet").textContent = intent.core_bet || "";
+      document.getElementById("intent-constraints").textContent = intent.constraints || "";
+
+      // Extrapolations
+      var extRoot = document.getElementById("extrapolation-root");
+      (data.extrapolations || []).forEach(function (ex) {
+        var card = el("div", "card");
+        card.appendChild(el("span", "tier-badge", ex.order || ""));
+        var h3 = el("h3", "", ex.title || "");
+        h3.style.margin = "8px 0";
+        h3.style.fontSize = "16px";
+        card.appendChild(h3);
+        card.appendChild(el("p", "", ex.detail || ""));
+        if (ex.falsification) {
+          var fBox = el("div", "falsification-box");
+          fBox.appendChild(el("strong", "", labels.falsification + ": "));
+          fBox.appendChild(document.createTextNode(ex.falsification));
+          card.appendChild(fBox);
+        }
+        extRoot.appendChild(card);
+      });
+
+      // Timeline with phase filter
+      var tlRoot = document.getElementById("timeline-root");
+      function renderTimeline(phaseFilter) {
+        tlRoot.innerHTML = "";
+        (data.timeline || []).forEach(function (node) {
+          var phase = (node.phase || "present").toLowerCase();
+          if (phaseFilter !== "all" && phase !== phaseFilter) return;
+          var box = el("div", "tl-node");
+          box.setAttribute("data-phase", phase);
+          box.appendChild(el("div", "tl-meta", (node.id || "") + " // " + (node.period || "")));
+          var h3 = el("h3", "", node.title || "");
+          h3.style.margin = "0 0 6px";
+          h3.style.fontSize = "16px";
+          box.appendChild(h3);
+          box.appendChild(el("p", "", node.detail || ""));
+          tlRoot.appendChild(box);
+        });
+      }
+      renderTimeline("all");
+
+      var tlButtons = document.querySelectorAll("#timeline-filters button");
+      tlButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          tlButtons.forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          renderTimeline(btn.getAttribute("data-phase") || "all");
+        });
+      });
+
+      // Four-Quadrant Autopsy
+      var auRoot = document.getElementById("autopsy-root");
+      var autopsy = data.autopsy || {};
+      var quadMeta = [
+        { key: "hits", title: labels.hits },
+        { key: "misses", title: labels.misses },
+        { key: "timebombs", title: labels.timebombs },
+        { key: "undervalued", title: labels.undervalued }
+      ];
+      function renderAutopsy(filterKey) {
+        auRoot.innerHTML = "";
+        quadMeta.forEach(function (q) {
+          if (filterKey !== "all" && q.key !== filterKey) return;
+          var card = el("div", "autopsy-card " + q.key);
+          var h3 = el("h3", "", q.title);
+          h3.style.margin = "0 0 10px";
+          h3.style.fontSize = "15px";
+          card.appendChild(h3);
+          (autopsy[q.key] || []).forEach(function (entry) {
+            var item = el("div", "");
+            item.style.marginBottom = "10px";
+            item.appendChild(el("span", "tier-badge", entry.tag || ""));
+            item.appendChild(el("strong", "", entry.title || ""));
+            var p = el("p", "", entry.detail || "");
+            p.style.margin = "4px 0 0";
+            p.style.fontSize = "13px";
+            p.style.color = "var(--muted)";
+            item.appendChild(p);
+            card.appendChild(item);
+          });
+          auRoot.appendChild(card);
+        });
+      }
+      renderAutopsy("all");
+
+      var auButtons = document.querySelectorAll("#autopsy-tabs button");
+      auButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          auButtons.forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          renderAutopsy(btn.getAttribute("data-quad") || "all");
+        });
+      });
+
+      // Branching Simulations
+      var brTabs = document.getElementById("branch-tabs");
+      var brRoot = document.getElementById("branch-root");
+      var branches = data.branches || [];
+      function renderBranch(idx) {
+        brRoot.innerHTML = "";
+        var br = branches[idx];
+        if (!br) return;
+        var h3 = el("h3", "", (br.id ? br.id + ": " : "") + (br.name || ""));
+        h3.style.margin = "0 0 8px";
+        brRoot.appendChild(h3);
+        var grid = el("div", "branch-grid");
+        var fields = [
+          [labels.outcome, br.outcome],
+          [labels.cost, br.cost],
+          [labels.first_move, br.first_move],
+          [labels.kill_trigger, br.kill_trigger]
+        ];
+        fields.forEach(function (pair) {
+          var box = el("div", "branch-field");
+          box.appendChild(el("strong", "", pair[0]));
+          box.appendChild(document.createTextNode(pair[1] || ""));
+          grid.appendChild(box);
+        });
+        brRoot.appendChild(grid);
+      }
+      branches.forEach(function (br, idx) {
+        var btn = el("button", "btn" + (idx === 0 ? " active" : ""), (br.id ? br.id + ": " : "") + (br.name || ""));
+        btn.type = "button";
+        btn.addEventListener("click", function () {
+          brTabs.querySelectorAll("button").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          renderBranch(idx);
+        });
+        brTabs.appendChild(btn);
+      });
+      if (branches.length > 0) renderBranch(0);
+
+      // Blind Spots & Interrogation
+      var bsRoot = document.getElementById("blindspots-root");
+      (data.blind_spots || []).forEach(function (item) {
+        bsRoot.appendChild(el("li", "", item));
+      });
+      var iqRoot = document.getElementById("interrogation-root");
+      (data.interrogation || []).forEach(function (q) {
+        iqRoot.appendChild(el("li", "", q));
+      });
+    })();
+  </script>
+</body>
+</html>
