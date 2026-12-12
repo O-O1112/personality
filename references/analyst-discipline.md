@@ -16,6 +16,12 @@ Every non-trivial claim, hit, miss, time-bomb, and projection MUST carry one of 
 
 For any other language, translate these three canonical tiers into natural, crisp analytical equivalents at the start of the report and use them consistently throughout Markdown, Mermaid notes, and HTML badges.
 
+### Severity Tiering System (`P0 / P1 / P2` — Mandatory on Misses & Time-Bombs)
+Tag every **Core Miss** and **Time-Bomb** with an explicit severity tier alongside its evidence tag so engineering/product triage is unambiguous:
+- **`[P0]` Trust / Privacy / Security / Fatal Blocker**: Direct violation of stated privacy/security promises, data loss, silent corruption, or hard user-trust breach (fix before shipping or promoting).
+- **`[P1]` Structural Scale / Architecture / Distribution Ceiling**: High-frequency hot-loop I/O bottlenecks, multi-instance resource spikes, lock contention, or missing distribution trust (e.g., unsigned binaries / unshipped store claims).
+- **`[P2]` Surface Hygiene / Copy / UX Polish Defect**: Non-fatal copy mismatches, stale docs, minor broken links, or localization slips.
+
 ---
 
 ## 2. Multilingual Anti-AI-Slop Blacklist
@@ -76,10 +82,12 @@ Every dimension MUST cite specific `+` (credit) and `-` (deduction) evidence:
 
 ---
 
-## 5. Pre-Delivery 4-Question Red-Team Self-Audit Gate
+## 5. Pre-Delivery 4-Question Red-Team Self-Audit Gate & Mechanical Linter
 
 Before emitting the final report, interrogate your own draft silently:
 1. **Packaging Bias Check**: Did sleek typography, dark-mode gradients, or trendy tech buzzwords trick me into grading execution higher than the core value justifies?
 2. **Context Fairness Check**: For every "Core Miss" I wrote, is it genuinely an error—or actually the smartest MVP trade-off given the creator's visible time/team constraints? (If the latter, reclassify as a *Time-Bomb* or omit from Misses.)
 3. **Evidence Traceability Check**: Can every sharp criticism point directly to a recorded `[EVIDENCE]` observation or explicit `[INFERENCE]` chain? Strip out ungrounded cynicism just as ruthlessly as ungrounded praise.
 4. **30% Compression Check**: If I cut 30% of the draft's word count right now, does the report become sharper? Remove repetitive transitions, restatements of obvious facts, and throat-clearing intros.
+
+After saving the report file(s), run the mechanical linter (`uv run ./scripts/validate_report.py --md <report.md> [--html <report.html>]`) and resolve every reported error before replying to the user.

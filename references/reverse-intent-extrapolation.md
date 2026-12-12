@@ -77,3 +77,14 @@ For **each** path, run a mini forward extrapolation:
 Close every report by honoring epistemic boundaries:
 - **Analysis Blind Spots**: Explicitly state what could not be inspected (e.g., private backend code, real retention cohorts, unit economics, user support logs, unpublished roadmap).
 - **Due Diligence Interrogation (3–5 Questions)**: Write the sharpest, non-evadable questions a Principal Reviewer or lead investor would put directly to the creator based on contradictions uncovered during reconnaissance.
+
+---
+
+## Stage 7 (Optional): Cross-Version Re-Audit / Delta Mode
+
+Activate this stage whenever the user provides a **previous forensic `.md` report** alongside a newer release, commit, or redesigned site (see [review-template-reaudit-delta.md](../examples/review-template-reaudit-delta.md)):
+
+1. **Score Delta Table**: Compare all 5 dimensions (`Previous` vs. `Current` vs. `Delta`) with exact new `[EVIDENCE]` justifying every point moved.
+2. **Prior Falsification Signal Grading**: Grade every projection from the earlier report as `CONFIRMED`, `FALSIFIED`, or `PENDING` against observable changes.
+3. **P0 / P1 Remediation Ledger**: Track every previously flagged `[P0]` and `[P1]` defect (`FIXED` / `PARTIAL` / `OPEN` / `WORSENED`).
+4. **New Regressions & Updated Branching**: Flag any newly introduced Time-Bombs and revise the active strategic path and Kill/Pivot Trigger accordingly.

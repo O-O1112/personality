@@ -20,7 +20,8 @@
                {{UI_QUAD_HITS}}, {{UI_QUAD_MISSES}}, {{UI_QUAD_TIMEBOMBS}},
                {{UI_QUAD_UNDERVALUED}}, {{UI_LABEL_OUTCOME}}, {{UI_LABEL_COST}},
                {{UI_LABEL_FIRST_MOVE}}, {{UI_LABEL_KILL_TRIGGER}}, {{UI_LABEL_BLINDSPOTS}},
-               {{UI_LABEL_INTERROGATION}}, {{UI_BTN_PRINT}}
+               {{UI_LABEL_INTERROGATION}}, {{UI_BTN_PRINT}}, {{UI_BTN_THEME}},
+               {{UI_BTN_COPY_DD}}, {{UI_BTN_COPIED}}, {{UI_SEV_ALL}}
     Data Payload: {{REPORT_DATA_JSON}}
   -->
   <style>
@@ -41,6 +42,24 @@
       --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
       --radius: 10px;
     }
+
+    html[data-theme="light"] {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #eef2f6;
+      --border: #d5dde7;
+      --text: #111827;
+      --muted: #4b5563;
+      --accent: #b45309;
+      --accent-soft: rgba(180, 83, 9, 0.12);
+      --hit: #059669;
+      --miss: #dc2626;
+      --bomb: #ea580c;
+      --bet: #0284c7;
+    }
+    html[data-theme="light"] .topbar { background: rgba(244, 246, 249, 0.92); }
+    html[data-theme="light"] .hero { background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%); }
+    html[data-theme="light"] .thesis { color: #1f2937; }
 
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
@@ -285,6 +304,30 @@
       color: var(--accent);
     }
 
+    .sev-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-right: 6px;
+      border: 1px solid transparent;
+    }
+    .sev-P0 { background: rgba(239, 68, 68, 0.18); color: var(--miss); border-color: rgba(239, 68, 68, 0.45); }
+    .sev-P1 { background: rgba(249, 115, 22, 0.18); color: var(--bomb); border-color: rgba(249, 115, 22, 0.45); }
+    .sev-P2 { background: rgba(56, 189, 248, 0.16); color: var(--bet); border-color: rgba(56, 189, 248, 0.4); }
+
+    .toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .card-head-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
     .table-wrap {
       overflow-x: auto;
       border: 1px solid var(--border);
@@ -450,7 +493,10 @@
         <a href="#sec-branches">{{UI_NAV_BRANCHES}}</a>
         <a href="#sec-blindspots">{{UI_NAV_BLINDSPOTS}}</a>
       </nav>
-      <button id="btn-print" class="btn" type="button" onclick="window.print()">{{UI_BTN_PRINT}}</button>
+      <div class="toolbar-actions">
+        <button id="btn-theme" class="btn" type="button">{{UI_BTN_THEME}}</button>
+        <button id="btn-print" class="btn" type="button" onclick="window.print()">{{UI_BTN_PRINT}}</button>
+      </div>
     </div>
   </header>
 
@@ -555,6 +601,12 @@
         <button class="btn" type="button" data-quad="timebombs">{{UI_QUAD_TIMEBOMBS}}</button>
         <button class="btn" type="button" data-quad="undervalued">{{UI_QUAD_UNDERVALUED}}</button>
       </div>
+      <div class="filter-bar" id="severity-tabs">
+        <button class="btn active" type="button" data-sev="all">{{UI_SEV_ALL}}</button>
+        <button class="btn" type="button" data-sev="P0">P0</button>
+        <button class="btn" type="button" data-sev="P1">P1</button>
+        <button class="btn" type="button" data-sev="P2">P2</button>
+      </div>
       <div id="autopsy-root" class="autopsy-grid"></div>
     </section>
 
@@ -572,7 +624,10 @@
           <ul id="blindspots-root" class="compact"></ul>
         </div>
         <div class="card">
-          <h3 style="margin-top:0; font-size:15px;">{{UI_LABEL_INTERROGATION}}</h3>
+          <div class="card-head-row">
+            <h3 style="margin:0; font-size:15px;">{{UI_LABEL_INTERROGATION}}</h3>
+            <button id="btn-copy-dd" class="btn" type="button">{{UI_BTN_COPY_DD}}</button>
+          </div>
           <ol id="interrogation-root" class="question-list"></ol>
         </div>
       </div>
@@ -628,8 +683,24 @@
         outcome: "{{UI_LABEL_OUTCOME}}",
         cost: "{{UI_LABEL_COST}}",
         first_move: "{{UI_LABEL_FIRST_MOVE}}",
-        kill_trigger: "{{UI_LABEL_KILL_TRIGGER}}"
+        kill_trigger: "{{UI_LABEL_KILL_TRIGGER}}",
+        copy_dd: "{{UI_BTN_COPY_DD}}",
+        copied_dd: "{{UI_BTN_COPIED}}"
       };
+
+      // Theme toggle
+      var themeBtn = document.getElementById("btn-theme");
+      if (themeBtn) {
+        themeBtn.addEventListener("click", function () {
+          var root = document.documentElement;
+          var next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
+          if (next === "light") {
+            root.setAttribute("data-theme", "light");
+          } else {
+            root.removeAttribute("data-theme");
+          }
+        });
+      }
 
       // Scorecard
       var scRoot = document.getElementById("scorecard-root");
@@ -733,7 +804,7 @@
         });
       });
 
-      // Four-Quadrant Autopsy
+      // Four-Quadrant Autopsy (quadrant + P0/P1/P2 severity filter)
       var auRoot = document.getElementById("autopsy-root");
       var autopsy = data.autopsy || {};
       var quadMeta = [
@@ -742,18 +813,29 @@
         { key: "timebombs", title: labels.timebombs },
         { key: "undervalued", title: labels.undervalued }
       ];
-      function renderAutopsy(filterKey) {
+      var activeQuad = "all";
+      var activeSev = "all";
+      function renderAutopsy() {
         auRoot.innerHTML = "";
         quadMeta.forEach(function (q) {
-          if (filterKey !== "all" && q.key !== filterKey) return;
+          if (activeQuad !== "all" && q.key !== activeQuad) return;
+          var entries = (autopsy[q.key] || []).filter(function (entry) {
+            if (activeSev === "all") return true;
+            return String(entry.severity || "").toUpperCase() === activeSev;
+          });
+          if (activeSev !== "all" && entries.length === 0) return;
           var card = el("div", "autopsy-card " + q.key);
           var h3 = el("h3", "", q.title);
           h3.style.margin = "0 0 10px";
           h3.style.fontSize = "15px";
           card.appendChild(h3);
-          (autopsy[q.key] || []).forEach(function (entry) {
+          entries.forEach(function (entry) {
             var item = el("div", "");
             item.style.marginBottom = "10px";
+            if (entry.severity) {
+              var sev = String(entry.severity).toUpperCase();
+              item.appendChild(el("span", "sev-badge sev-" + sev, sev));
+            }
             item.appendChild(el("span", "tier-badge", entry.tag || ""));
             item.appendChild(el("strong", "", entry.title || ""));
             var p = el("p", "", entry.detail || "");
@@ -766,14 +848,25 @@
           auRoot.appendChild(card);
         });
       }
-      renderAutopsy("all");
+      renderAutopsy();
 
       var auButtons = document.querySelectorAll("#autopsy-tabs button");
       auButtons.forEach(function (btn) {
         btn.addEventListener("click", function () {
           auButtons.forEach(function (b) { b.classList.remove("active"); });
           btn.classList.add("active");
-          renderAutopsy(btn.getAttribute("data-quad") || "all");
+          activeQuad = btn.getAttribute("data-quad") || "all";
+          renderAutopsy();
+        });
+      });
+
+      var sevButtons = document.querySelectorAll("#severity-tabs button");
+      sevButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          sevButtons.forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          activeSev = btn.getAttribute("data-sev") || "all";
+          renderAutopsy();
         });
       });
 
@@ -824,6 +917,32 @@
       (data.interrogation || []).forEach(function (q) {
         iqRoot.appendChild(el("li", "", q));
       });
+
+      var copyDdBtn = document.getElementById("btn-copy-dd");
+      if (copyDdBtn) {
+        copyDdBtn.addEventListener("click", function () {
+          var items = (data.interrogation || []).map(function (q, idx) {
+            return String(idx + 1) + ". " + q;
+          }).join("\n");
+          if (!items) return;
+          var done = function () {
+            copyDdBtn.textContent = labels.copied_dd;
+            setTimeout(function () { copyDdBtn.textContent = labels.copy_dd; }, 1800);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(items).then(done).catch(function () {});
+          } else {
+            var ta = document.createElement("textarea");
+            ta.value = items;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand("copy"); done(); } catch (e) {}
+            document.body.removeChild(ta);
+          }
+        });
+      }
     })();
   </script>
 </body>

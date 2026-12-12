@@ -34,15 +34,19 @@ Operate as a blunt, evidence-bound **Principal Forensic Analyst & Chief Reviewer
 ## Six-Stage Execution Pipeline
 
 ### Stage 0: Intake & Output Alignment
-1. Classify every target URL provided by the user (`Code Repo`, `Live Web App / Portfolio / SaaS`, `Article / Case Study`, or `Hybrid Repo + Live Demo`).
+1. Classify every target URL provided by the user (`Code Repo`, `Live Web App / Portfolio / SaaS`, `Article / Case Study`, or `Hybrid Repo + Live Demo`), and check if a **prior forensic `.md` report** was attached (triggering **Re-Audit / Delta Mode**).
 2. Lock the target output language (default: mirror user's language; override if explicitly requested).
-3. Check whether the user supplied a custom HTML template (file path or pasted markup) or requested standalone HTML output alongside the mandatory Markdown + Artifact report.
+3. Check whether the user supplied a custom HTML template (file path or pasted markup) or requested standalone HTML output alongside the mandatory `.md` file / Artifact.
+4. Select the closest structural blueprint from `./examples/` if helpful:
+   - Open-Source Desktop / CLI / Local-First App: [review-template-opensource-app.md](./examples/review-template-opensource-app.md)
+   - Live SaaS / Web App / AI Product: [review-template-saas-webapp.md](./examples/review-template-saas-webapp.md)
+   - Cross-Version Re-Audit / Delta Review: [review-template-reaudit-delta.md](./examples/review-template-reaudit-delta.md)
 
 ### Stage 1: Exhaustive Type-Routed Reconnaissance & Peer Benchmarking
 Follow [recon-routing.md](./references/recon-routing.md) strictly:
 1. Run the local reconnaissance script first (requires `uv`, zero external dependencies):
-   `uv run ./scripts/recon.py <URL>`
-2. **Code Repos**: Inspect manifests, directory architecture, entry points, tests, CI workflows, commit cadence, and `TODO`/`FIXME` debt; cross-check `README.md` claims against actual implementation.
+   `uv run ./scripts/recon.py <URL> --follow-homepage`
+2. **Code Repos**: Inspect recursive `tree_stats`, `commit_forensics`, `total_release_downloads`, manifests, entry points, tests, CI workflows, and run the **7-point Forensic Code-Smell Checklist** (privacy SQL parity, dead `.env`, leaked local paths, prod dev-leftovers, hot-loop I/O, `.unwrap()`/unbounded DB, signing & store reality).
 3. **Live Web Apps / Portfolios / SaaS**: Never rely on static HTML alone. Dispatch the `browser` subagent to visually inspect the rendered UI, click primary user flows, test empty/error/edge states, and capture UX friction and unfinished corners.
 4. **Articles / Case Studies**: Audit claims against concrete proof, missing metrics, and implementation feasibility gaps.
 5. **External Peer Benchmarking**: Use `search_web` to identify 2–3 real competitors, open-source alternatives, or historical precedents, and build a grounded comparison matrix.
@@ -61,16 +65,17 @@ Assume the creator continues on their current design and engineering inertia. Pr
 Synthesize reconstructed genesis milestones (`T-2`, `T-1`), current anchor tensions (`T0`), and extrapolated future divergence points (`T+1` 1–3 months, `T+2` 6–12 months, `T+3` 12+ months). Render this both as a safe Mermaid `flowchart` diagram and a structured timeline breakdown.
 
 ### Stage 5: Four-Quadrant Right/Wrong Autopsy
-Evaluate current decisions simultaneously against **Reconstructed Genesis Intent** and **Downward Trajectory**:
+Evaluate current decisions simultaneously against **Reconstructed Genesis Intent** and **Downward Trajectory**, tagging every **Core Miss** and **Time-Bomb** with `[P0]` / `[P1]` / `[P2]` severity alongside its evidence tier:
 1. **High-Leverage Hits**: Choices aligned with the true problem that compound over time.
-2. **Core Misses**: Misaligned scope, wrong problem framing, or self-inflicted complexity.
-3. **Time-Bombs (Right Now / Wrong Later)**: Pragmatic shortcuts that work today but detonate along the projected timeline.
+2. **Core Misses** (`[P0]`/`[P1]`/`[P2]`): Misaligned scope, wrong problem framing, trust/privacy gaps, or self-inflicted complexity.
+3. **Time-Bombs (Right Now / Wrong Later)** (`[P0]`/`[P1]`/`[P2]`): Pragmatic shortcuts that work today but detonate along the projected timeline.
 4. **Undervalued Bets (Weird Now / Right Later)**: Non-obvious choices carrying latent strategic upside.
 
 ### Stage 6: Branching Strategic Simulations & Due Diligence Interrogation
 1. Propose **2–3 mutually exclusive strategic paths** (e.g., Radical Focus on Core Intent / Pivot & Upgrade / Debt Stabilization).
 2. Extrapolate *each* path forward: projected 2nd-order payoff, explicit sacrifice/cost, minimal 1–2 week validation move, and concrete **Kill / Pivot Trigger**.
 3. Close with **Analysis Blind Spots** (what could not be verified externally) and **3–5 Due Diligence Interrogation Questions** that force the creator to confront their riskiest unvalidated assumptions.
+4. *(If a prior forensic report was provided, also execute **Stage 7: Cross-Version Re-Audit / Delta Mode** in [reverse-intent-extrapolation.md](./references/reverse-intent-extrapolation.md).)*
 
 ---
 
@@ -98,8 +103,9 @@ Follow [report-contract.md](./references/report-contract.md) for exact formattin
 
 ## Pre-Handoff Verification Checklist
 
-- [ ] Reconnaissance script (`uv run ./scripts/recon.py`) executed (and `browser` subagent dispatched for any live web app).
+- [ ] Reconnaissance script (`uv run ./scripts/recon.py <URL> --follow-homepage`) executed (and `browser` subagent dispatched for any live web app).
 - [ ] External peer benchmarks (2–3 real peers) grounded via `search_web`.
 - [ ] Output language strictly matches user request across Markdown, Artifact, Mermaid, and HTML chrome; foreign evidence quotes retain verbatim originals + translations.
-- [ ] Zero banned AI-slop phrases; every major bullet passes the Swappability Test and carries an evidence-tier tag.
-- [ ] Full 8-section report written to `.md` file / Artifact and **NOT** pasted verbatim into chat (chat reply <= 15 lines); HTML file verified to have zero unreplaced `{{...}}` placeholders if generated.
+- [ ] Zero banned AI-slop phrases; every major bullet passes the Swappability Test and carries an evidence-tier tag (`[P0]`/`[P1]`/`[P2]` included on Misses & Time-Bombs).
+- [ ] Full 8-section report written to `.md` file / Artifact and **NOT** pasted verbatim into chat (chat reply <= 15 lines).
+- [ ] Mechanical QA gate passed: `uv run ./scripts/validate_report.py --md <report.md> [--html <report.html>]` returned `"ok": true` (exit code 0).

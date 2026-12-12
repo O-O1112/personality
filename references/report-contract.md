@@ -70,10 +70,10 @@ flowchart LR
 *(Follow with a crisp bullet breakdown of each node.)*
 
 ## 6. Four-Quadrant Autopsy (Hits, Misses, Time-Bombs & Bets)
-- **High-Leverage Hits**
-- **Core Misses**
-- **Time-Bombs (Right Now / Wrong Later)**
-- **Undervalued Bets (Weird Now / Right Later)**
+- **High-Leverage Hits** (`[EVIDENCE]` / `[INFERENCE]`)
+- **Core Misses** (`[P0]`/`[P1]`/`[P2]` + `[EVIDENCE]` / `[INFERENCE]`)
+- **Time-Bombs (Right Now / Wrong Later)** (`[P0]`/`[P1]`/`[P2]` + `[EVIDENCE]` / `[INFERENCE]`)
+- **Undervalued Bets (Weird Now / Right Later)** (`[INFERENCE]`)
 
 ## 7. Branching Strategic Simulations
 ### Path A: <Name>
@@ -159,6 +159,10 @@ When no custom HTML template is provided, copy `./resources/report-template.html
 | `{{UI_LABEL_BLINDSPOTS}}` | `Analysis Blind Spots` | Section 8 left heading |
 | `{{UI_LABEL_INTERROGATION}}` | `Due Diligence Interrogation` | Section 8 right heading |
 | `{{UI_BTN_PRINT}}` | `Print / PDF` | Toolbar print action |
+| `{{UI_BTN_THEME}}` | `Theme` | Light / Dark theme toggle |
+| `{{UI_BTN_COPY_DD}}` | `Copy Questions` | Copy Due Diligence list as Markdown |
+| `{{UI_BTN_COPIED}}` | `Copied!` | Copy confirmation label |
+| `{{UI_SEV_ALL}}` | `All Severities` | Severity filter reset button |
 
 #### JSON Payload Placeholder (`{{REPORT_DATA_JSON}}`)
 Embedded inside `<script id="report-data" type="application/json">{{REPORT_DATA_JSON}}</script>`. Escape any `</` sequence inside string values as `<\/`. Required schema:
@@ -188,8 +192,8 @@ Embedded inside `<script id="report-data" type="application/json">{{REPORT_DATA_
   ],
   "autopsy": {
     "hits": [ { "tag": "[EVIDENCE]", "title": "...", "detail": "..." } ],
-    "misses": [ { "tag": "[EVIDENCE]", "title": "...", "detail": "..." } ],
-    "timebombs": [ { "tag": "[INFERENCE]", "title": "...", "detail": "..." } ],
+    "misses": [ { "severity": "P0", "tag": "[EVIDENCE]", "title": "...", "detail": "..." } ],
+    "timebombs": [ { "severity": "P1", "tag": "[INFERENCE]", "title": "...", "detail": "..." } ],
     "undervalued": [ { "tag": "[INFERENCE]", "title": "...", "detail": "..." } ]
   },
   "branches": [

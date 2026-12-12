@@ -10,7 +10,7 @@ Classify the input URL(s) before running deep inspection:
 
 | Type | Pattern Examples | Required Tooling | Primary Forensic Objective |
 | :--- | :--- | :--- | :--- |
-| **Type A: Code Repository** | `github.com/...`, `gitlab.com/...`, `bitbucket.org/...` | `uv run ./scripts/recon.py <url>` + file/raw reads | Cross-check README promises against directory structure, entry points, tests, CI, dependencies, and commit cadence. |
+| **Type A: Code Repository** | `github.com/...`, `gitlab.com/...`, `bitbucket.org/...` | `uv run ./scripts/recon.py <url> --follow-homepage` + file/raw reads | Cross-check README promises against recursive directory structure, entry points, tests, CI, commit burst cadence, release downloads, and linked homepage. |
 | **Type B: Live Web App / Portfolio / SaaS** | Custom domains, `vercel.app`, `netlify.app`, `pages.dev`, `framer.website` | `uv run ./scripts/recon.py <url>` **AND** `browser` subagent | Static HTML misses client-rendered state, interactive friction, auth walls, and broken flows. Visually inspect and click through live flows. |
 | **Type C: Article / Case Study / Showcase** | Blog posts, Notion pages, Behance, Medium, Substack, Product Hunt | `uv run ./scripts/recon.py <url>` (plus `browser` if JS-rendered) | Audit narrative claims vs. concrete proof, omitted failure metrics, and hidden feasibility gaps. |
 | **Type D: Hybrid (Repo + Live Demo)** | GitHub repo linking to a deployed app, or web app linking to source | Execute **both** Type A and Type B routines | Explicitly audit **Promise-vs-Reality Drift** between source code capabilities and deployed UX. |
@@ -20,14 +20,22 @@ Classify the input URL(s) before running deep inspection:
 ## 2. Type-Specific Deep Inspection Checklists
 
 ### Type A — Code Repository Deep Dive
-1. **Run `recon.py` first** to obtain repository metadata, age, push recency, language breakdown, top-level tree, manifest detection, recent commit log, and README excerpt.
+1. **Run `recon.py` first** (`uv run ./scripts/recon.py <url> --follow-homepage`) to obtain repository metadata, recursive `tree_stats`, `commit_forensics`, `total_release_downloads`, language breakdown, manifest detection, README excerpt, and automatic `homepage_recon`.
 2. **Inspect Core Engineering Signals** (fetch raw files or inspect repo contents when accessible):
    - **Manifest & Dependencies**: Heavy frameworks for a tiny utility? Unpinned or conflicting packages? Dead dependencies?
    - **Entry Point & Architecture**: Where does real business logic live vs. boilerplate? Is the core idea actually implemented, or mocked/stubbed?
    - **Tests & CI/CD**: Are tests genuine behavioral assertions or empty smoke stubs? Does CI enforce lint/build/tests?
-   - **Commit Cadence & Authorship**: Burst-built in one weekend vs. sustained iteration? Recent commits fixing structural bugs vs. cosmetic README tweaks?
+   - **Commit Cadence & Authorship**: Burst-built in one weekend (`single_author_burst`) vs. sustained iteration? Recent commits fixing structural bugs vs. cosmetic README tweaks?
    - **Code Hygiene & Debt**: `TODO`/`FIXME`/`HACK` clusters, hardcoded config assumptions, missing error boundaries.
-3. **README-vs-Code Audit**: List every major feature claimed in `README.md` and mark whether real implementation exists (`Verified` / `Partial` / `Vaporware`).
+3. **Mandatory Forensic Code-Smell & Promise-vs-Code Checklist**:
+   1. **Privacy / Delete / Export Promises vs. Actual SQL/Storage**: Compare `PRIVACY.md` or UI clear-data buttons against actual database `DELETE` / export queries—check for orphaned tables or silent leaks.
+   2. **Dead `.env.example` / Config Flags**: Verify whether advertised environment variables are actually read in source code or hardcoded as stubs.
+   3. **Leaked Local Paths in Public Docs**: Scan `docs/`, `README.md`, and specs for local filesystem paths (`file:///C:/Users/...`, `/Users/...`, `/home/...`) pushed to public branches.
+   4. **Dev Leftovers in Production Configs**: Check `tauri.conf.json`, `next.config.*`, CSP, or CORS configs for `localhost`, `127.0.0.1`, `ws://`, or wildcard dev rules.
+   5. **Hot-Loop I/O & Lock Contention**: Inspect timers/1 Hz loops for repeated `Mutex` locking, full-table reads containing large blobs (e.g., Base64 images), or unbatched disk writes.
+   6. **Crash Surfaces & Unbounded Growth**: Count `.unwrap()` / unchecked panics, missing error boundaries, and append-only tables lacking TTL/rollup.
+   7. **Distribution Reality Check**: Cross-check claimed store/registry presence (Microsoft Store, WinGet, npm, PyPI, Chrome Web Store) and verify binary code signing vs. release artifacts.
+4. **README-vs-Code Audit**: List every major feature claimed in `README.md` and mark whether real implementation exists (`Verified` / `Partial` / `Vaporware`).
 
 ### Type B — Live Web App / Portfolio / SaaS Deep Dive
 1. **Run `recon.py` first** to capture HTTP status, redirect chain, security/cache headers, meta/OG/JSON-LD tags, heading outline, link topology, framework fingerprints, and `robots.txt`/`sitemap.xml` presence.

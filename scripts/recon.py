@@ -223,17 +223,30 @@ def github_api_get(path: str, timeout: int) -> tuple[Any | None, dict[str, Any]]
         return None, {"status": None, "error": str(exc)}
 
 
-def _days_since(iso_str: str | None) -> int | None:
+def _parse_iso(iso_str: str | None) -> datetime | None:
     if not iso_str:
         return None
     try:
-        dt = datetime.fromisoformat(iso_str.replace("Z", "+00:00"))
-        return max(0, (datetime.now(timezone.utc) - dt).days)
+        return datetime.fromisoformat(iso_str.replace("Z", "+00:00"))
     except ValueError:
         return None
 
 
-def recon_github_repo(owner: str, repo: str, max_commits: int, timeout: int) -> dict[str, Any]:
+def _days_since(iso_str: str | None) -> int | None:
+    dt = _parse_iso(iso_str)
+    if not dt:
+        return None
+    return max(0, (datetime.now(timezone.utc) - dt).days)
+
+
+def recon_github_repo(
+    owner: str,
+    repo: str,
+    max_commits: int,
+    timeout: int,
+    max_tree: int = 250,
+    follow_homepage: bool = False,
+) -> dict[str, Any]:
     warnings: list[str] = []
     repo_data, repo_meta = github_api_get(f"/repos/{owner}/{repo}", timeout)
     if not isinstance(repo_data, dict):
@@ -245,8 +258,13 @@ def recon_github_repo(owner: str, repo: str, max_commits: int, timeout: int) -> 
             "warnings": ["GitHub API lookup failed; inspect webpage or use GITHUB_TOKEN if rate-limited."],
         }
 
+    default_branch = str(repo_data.get("default_branch") or "main")
     langs_data, _ = github_api_get(f"/repos/{owner}/{repo}/languages", timeout)
     tree_data, _ = github_api_get(f"/repos/{owner}/{repo}/contents", timeout)
+    rec_tree_data, rec_tree_meta = github_api_get(
+        f"/repos/{owner}/{repo}/git/trees/{urllib.parse.quote(default_branch, safe='')}?recursive=1",
+        timeout,
+    )
     commits_data, commits_meta = github_api_get(
         f"/repos/{owner}/{repo}/commits?per_page={max_commits}", timeout
     )
@@ -255,6 +273,8 @@ def recon_github_repo(owner: str, repo: str, max_commits: int, timeout: int) -> 
 
     if commits_meta.get("status") in (403, 429):
         warnings.append("GitHub API rate limit encountered on commits endpoint.")
+    if rec_tree_meta.get("status") in (403, 429):
+        warnings.append("GitHub API rate limit encountered on recursive git tree endpoint.")
 
     language_breakdown: dict[str, float] = {}
     if isinstance(langs_data, dict) and langs_data:
@@ -272,6 +292,7 @@ def recon_github_repo(owner: str, repo: str, max_commits: int, timeout: int) -> 
         "package.json", "pyproject.toml", "requirements.txt", "cargo.toml",
         "go.mod", "pom.xml", "build.gradle", "dockerfile", "docker-compose.yml",
         "skill.md", "readme.md", "license", ".github", "tests", "test", "spec",
+        "privacy.md", ".env.example",
     }
     if isinstance(tree_data, list):
         for item in tree_data[:80]:
@@ -285,8 +306,61 @@ def recon_github_repo(owner: str, repo: str, max_commits: int, timeout: int) -> 
                 if name.lower() in known_manifests:
                     manifest_signals.append(name)
 
+    high_signal_names = {
+        "privacy.md", "security.md", ".env.example", "tauri.conf.json",
+        "package.json", "cargo.toml", "pyproject.toml", "requirements.txt",
+        "dockerfile", "docker-compose.yml", "skill.md", "license", "robots.txt",
+    }
+    all_blob_paths: list[str] = []
+    test_file_count = 0
+    workflow_files: list[str] = []
+    doc_files: list[str] = []
+    high_signal_files: list[str] = []
+    tree_truncated = False
+
+    if isinstance(rec_tree_data, dict) and isinstance(rec_tree_data.get("tree"), list):
+        tree_truncated = bool(rec_tree_data.get("truncated"))
+        for entry in rec_tree_data["tree"]:
+            if not isinstance(entry, dict) or entry.get("type") != "blob":
+                continue
+            path_str = str(entry.get("path", ""))
+            if not path_str:
+                continue
+            all_blob_paths.append(path_str)
+            lower_path = path_str.lower()
+            base_name = lower_path.rsplit("/", 1)[-1]
+            if (
+                "/test" in lower_path
+                or "/tests/" in lower_path
+                or "__tests__" in lower_path
+                or ".test." in base_name
+                or ".spec." in base_name
+                or base_name.startswith("test_")
+            ):
+                test_file_count += 1
+            if lower_path.startswith(".github/workflows/"):
+                workflow_files.append(path_str)
+            if lower_path.endswith(".md"):
+                doc_files.append(path_str)
+            if (
+                base_name in high_signal_names
+                or base_name.startswith(("next.config.", "vite.config.", "wrangler."))
+            ):
+                high_signal_files.append(path_str)
+
+    tree_stats = {
+        "total_files": len(all_blob_paths),
+        "truncated": tree_truncated,
+        "test_file_count": test_file_count,
+        "workflow_files": workflow_files[:20],
+        "doc_files": doc_files[:40],
+        "high_signal_files": high_signal_files[:40],
+        "file_paths": all_blob_paths[:max_tree],
+    }
+
     recent_commits: list[dict[str, str]] = []
     authors: set[str] = set()
+    commit_dates: list[datetime] = []
     if isinstance(commits_data, list):
         for c in commits_data[:max_commits]:
             if not isinstance(c, dict):
@@ -295,23 +369,61 @@ def recon_github_repo(owner: str, repo: str, max_commits: int, timeout: int) -> 
             author_obj = commit_obj.get("author", {}) or {}
             author_name = str(author_obj.get("name", "unknown"))
             authors.add(author_name)
+            date_str = str(author_obj.get("date", ""))
+            parsed_dt = _parse_iso(date_str)
+            if parsed_dt:
+                commit_dates.append(parsed_dt)
             msg = str(commit_obj.get("message", "")).splitlines()[0][:160]
             recent_commits.append({
                 "sha": str(c.get("sha", ""))[:7],
-                "date": str(author_obj.get("date", "")),
+                "date": date_str,
                 "author": author_name,
                 "message": msg,
             })
 
+    sample_span_hours: float | None = None
+    newest_dt = max(commit_dates) if commit_dates else None
+    oldest_dt = min(commit_dates) if commit_dates else None
+    if newest_dt and oldest_dt:
+        sample_span_hours = round((newest_dt - oldest_dt).total_seconds() / 3600.0, 2)
+
+    commit_forensics = {
+        "sample_size": len(recent_commits),
+        "unique_authors": len(authors),
+        "newest_commit_at": newest_dt.isoformat() if newest_dt else None,
+        "oldest_sampled_commit_at": oldest_dt.isoformat() if oldest_dt else None,
+        "sample_span_hours": sample_span_hours,
+        "single_author_burst": bool(
+            len(recent_commits) >= 5
+            and len(authors) == 1
+            and sample_span_hours is not None
+            and sample_span_hours <= 72.0
+        ),
+    }
+
     releases: list[dict[str, Any]] = []
+    total_release_downloads = 0
     if isinstance(releases_data, list):
         for r in releases_data[:5]:
-            if isinstance(r, dict):
-                releases.append({
-                    "tag": r.get("tag_name"),
-                    "published_at": r.get("published_at"),
-                    "prerelease": r.get("prerelease"),
+            if not isinstance(r, dict):
+                continue
+            assets_summary: list[dict[str, Any]] = []
+            for a in (r.get("assets") or [])[:15]:
+                if not isinstance(a, dict):
+                    continue
+                dl_count = int(a.get("download_count") or 0)
+                total_release_downloads += dl_count
+                assets_summary.append({
+                    "name": a.get("name"),
+                    "download_count": dl_count,
+                    "size_bytes": a.get("size"),
                 })
+            releases.append({
+                "tag": r.get("tag_name"),
+                "published_at": r.get("published_at"),
+                "prerelease": r.get("prerelease"),
+                "assets": assets_summary,
+            })
 
     readme_excerpt = ""
     if isinstance(readme_data, dict) and readme_data.get("encoding") == "base64":
@@ -321,12 +433,21 @@ def recon_github_repo(owner: str, repo: str, max_commits: int, timeout: int) -> 
         except Exception:
             warnings.append("Failed to decode README base64 payload.")
 
-    return {
+    homepage_raw = str(repo_data.get("homepage") or "").strip()
+    homepage_recon: dict[str, Any] | None = None
+    if follow_homepage and homepage_raw:
+        hp_parsed = urllib.parse.urlparse(homepage_raw)
+        if hp_parsed.scheme in ("http", "https") and hp_parsed.netloc:
+            homepage_recon = recon_web_page(homepage_raw, timeout, url_type="homepage_web_page")
+        else:
+            warnings.append(f"Skipped non-HTTP homepage URL: {homepage_raw}")
+
+    result: dict[str, Any] = {
         "url_type": "github_repo",
         "full_name": repo_data.get("full_name"),
         "description": repo_data.get("description"),
         "homepage": repo_data.get("homepage"),
-        "default_branch": repo_data.get("default_branch"),
+        "default_branch": default_branch,
         "license": (repo_data.get("license") or {}).get("spdx_id"),
         "topics": repo_data.get("topics", []),
         "metrics": {
@@ -340,16 +461,22 @@ def recon_github_repo(owner: str, repo: str, max_commits: int, timeout: int) -> 
             "repo_age_days": _days_since(repo_data.get("created_at")),
             "days_since_last_push": _days_since(repo_data.get("pushed_at")),
             "unique_authors_in_recent_commits": len(authors),
+            "total_release_downloads": total_release_downloads,
         },
         "languages_pct": language_breakdown,
         "manifest_signals": manifest_signals,
         "root_tree": root_entries,
+        "tree_stats": tree_stats,
+        "commit_forensics": commit_forensics,
         "recent_commits": recent_commits,
         "recent_releases": releases,
         "readme_excerpt": readme_excerpt,
         "api_rate_remaining": repo_meta.get("rate_remaining"),
         "warnings": warnings,
     }
+    if homepage_recon is not None:
+        result["homepage_recon"] = homepage_recon
+    return result
 
 
 def detect_fingerprints(html_text: str, headers: dict[str, str], scripts: list[str]) -> list[str]:
@@ -475,6 +602,12 @@ def main() -> int:
     )
     parser.add_argument("url", help="Target project URL (GitHub/GitLab repo or live web page).")
     parser.add_argument("--max-commits", type=int, default=15, help="Max recent commits to fetch for repos.")
+    parser.add_argument("--max-tree", type=int, default=250, help="Max recursive file paths to include for repos.")
+    parser.add_argument(
+        "--follow-homepage",
+        action="store_true",
+        help="Also run web recon on the repository's homepage URL if present.",
+    )
     parser.add_argument("--timeout", type=int, default=15, help="HTTP request timeout in seconds.")
     parser.add_argument("--compact", action="store_true", help="Emit single-line compact JSON.")
     args = parser.parse_args()
@@ -491,7 +624,14 @@ def main() -> int:
         return 2
 
     if url_type == "github_repo":
-        result = recon_github_repo(info["owner"], info["repo"], args.max_commits, args.timeout)
+        result = recon_github_repo(
+            info["owner"],
+            info["repo"],
+            args.max_commits,
+            args.timeout,
+            max_tree=args.max_tree,
+            follow_homepage=args.follow_homepage,
+        )
     else:
         result = recon_web_page(args.url, args.timeout, url_type=url_type)
 
