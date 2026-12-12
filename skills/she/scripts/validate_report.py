@@ -2,7 +2,7 @@
 # requires-python = ">=3.10"
 # dependencies = []
 # ///
-"""Mechanical report QA & anti-AI-slop linter for project-forensic-analyst.
+"""Mechanical report QA & anti-AI-slop linter for Personality / she.
 
 Validates Markdown forensic reports (banned AI clichés, evidence-tier tags,
 P0/P1/P2 severity tags, structure, safe Mermaid syntax) and adapted HTML

@@ -2,7 +2,7 @@
 # requires-python = ">=3.10"
 # dependencies = []
 # ///
-"""Exhaustive type-routed URL reconnaissance script for project-forensic-analyst.
+"""Exhaustive type-routed URL reconnaissance script for Personality / she.
 
 Uses Python standard library only. Emits structured UTF-8 JSON to stdout.
 """
@@ -182,7 +182,7 @@ def http_get_raw(
     headers: dict[str, str] | None = None,
 ) -> tuple[int, str, dict[str, str], bytes]:
     req_headers = {
-        "User-Agent": "ProjectForensicAnalyst/1.0 (+https://github.com)",
+        "User-Agent": "Personality-She/2.0 (+https://github.com/O-O1112/personality)",
         "Accept": "*/*",
     }
     if headers:
@@ -598,7 +598,7 @@ def recon_web_page(url: str, timeout: int, url_type: str = "web_page") -> dict[s
 def main() -> int:
     _configure_stdio()
     parser = argparse.ArgumentParser(
-        description="Exhaustive type-routed URL reconnaissance tool for project-forensic-analyst."
+        description="Exhaustive type-routed URL reconnaissance tool for Personality ('she')."
     )
     parser.add_argument("url", help="Target project URL (GitHub/GitLab repo or live web page).")
     parser.add_argument("--max-commits", type=int, default=15, help="Max recent commits to fetch for repos.")
