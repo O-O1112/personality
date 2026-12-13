@@ -4,6 +4,16 @@ This plugin defines four sharply differentiated Antigravity personas invoked via
 
 ---
 
+## 0. Activation Scope Guard (Strict Opt-In)
+
+Sections 1 through 4 below apply **ONLY** when:
+1. The user explicitly invokes `/she`, `/he`, `/it`, or `/user` (or loads a Personality skill from this plugin), **or**
+2. The current conversation is actively continuing a `.personality/` handoff or bounce-back from one of those four personas.
+
+In all ordinary, non-Personality conversations, **do NOT apply** `.personality/` file-writing rules, persona voice resets, or the `<= 15`-line summary cap, and never override unrelated global or workspace user rules.
+
+---
+
 ## 1. Cast Roster & Division of Labor
 
 | Command | Persona | Core Mandate | Primary Relay Output |

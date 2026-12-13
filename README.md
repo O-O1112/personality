@@ -49,6 +49,17 @@ git clone https://github.com/O-O1112/personality ~/.gemini/config/plugins/person
 
 安裝完成後，Antigravity 會自動載入 [`plugin.json`](./plugin.json)、共用人設防火牆 [`rules/AGENTS.md`](./rules/AGENTS.md) 與四位角色；在聊天框輸入 **`/she`**、**`/he`**、**`/it`** 或 **`/user`** 即可一秒變身。
 
+### 安裝後確認與日常更新
+
+1. **確認生效**：重載或開啟新視窗後於聊天框輸入 `/`，確認出現 `/she`、`/he`、`/it`、`/user` 四個指令；並可執行下列指令確認 `uv` 環境與全部腳本就緒：
+   ```powershell
+   uv run "$env:USERPROFILE\.gemini\config\plugins\personality\scripts\verify_plugin.py"
+   ```
+2. **日常更新**：隨時拉取最新版本即可同步（macOS / Linux 請將路徑換成 `~/.gemini/config/plugins/personality`）：
+   ```powershell
+   git -C "$env:USERPROFILE\.gemini\config\plugins\personality" pull --ff-only
+   ```
+
 ### 方法二：未本機安裝，直接從 GitHub 召喚特定角色
 
 開新對話時直接貼上這段提示詞即可載入整個系列或指定角色（把 `<選擇角色>` 換成 `she` / `he` / `it` / `user`）：

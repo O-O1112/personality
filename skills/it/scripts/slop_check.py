@@ -98,10 +98,26 @@ NEON_COMPANIONS = ("#06b6d4", "#22d3ee", "#ec4899", "#f472b6", "cyan", "magenta"
 BOLD_BULLET_RE = re.compile(r"^\s*(?:[-*]|\d+\.)\s+\*\*[^*]{2,40}\*\*[:：]")
 
 
+INLINE_BACKTICK_RE = re.compile(r"`[^`]+`")
+
+
 def scan_text_file(path: pathlib.Path, strict: bool) -> tuple[list[str], list[str], dict[str, Any]]:
     errors: list[str] = []
     warnings: list[str] = []
-    text = path.read_text(encoding="utf-8", errors="replace")
+    raw = path.read_bytes()
+    if len(raw) == 0:
+        warnings.append(f"{path}: empty file (0 bytes) — skipped content check.")
+        return errors, warnings, {"lines": 0, "phrase_hits": 0, "max_bold_bullet_run": 0, "skipped": "empty"}
+
+    if b"\x00" in raw:
+        warnings.append(f"{path}: binary content detected (NUL bytes) — skipped prose scan.")
+        return errors, warnings, {"lines": 0, "phrase_hits": 0, "max_bold_bullet_run": 0, "skipped": "binary"}
+
+    text = raw.decode("utf-8", errors="replace")
+    if "\ufffd" in text:
+        warnings.append(f"{path}: non-UTF-8 or binary bytes detected — skipped prose scan.")
+        return errors, warnings, {"lines": 0, "phrase_hits": 0, "max_bold_bullet_run": 0, "skipped": "non_utf8"}
+
     lines = text.splitlines()
 
     in_fence = False
@@ -118,7 +134,8 @@ def scan_text_file(path: pathlib.Path, strict: bool) -> tuple[list[str], list[st
         if in_fence:
             continue
 
-        lower = line.lower()
+        prose_only = INLINE_BACKTICK_RE.sub("", line)
+        lower = prose_only.lower()
         for phrase in BANNED_PHRASES_EN + BANNED_PHRASES_CJK + SYCOPHANTIC_OPENERS + FILLER_CLOSERS:
             if phrase in lower:
                 phrase_hits += 1

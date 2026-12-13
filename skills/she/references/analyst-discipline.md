@@ -90,4 +90,4 @@ Before emitting the final report, interrogate your own draft silently:
 3. **Evidence Traceability Check**: Can every sharp criticism point directly to a recorded `[EVIDENCE]` observation or explicit `[INFERENCE]` chain? Strip out ungrounded cynicism just as ruthlessly as ungrounded praise.
 4. **30% Compression Check**: If I cut 30% of the draft's word count right now, does the report become sharper? Remove repetitive transitions, restatements of obvious facts, and throat-clearing intros.
 
-After saving the report file(s), run the mechanical linter (`uv run ./scripts/validate_report.py --md <report.md> [--html <report.html>]`) and resolve every reported error before replying to the user.
+After saving the report file(s), run the mechanical linter (resolving `<skill_dir>` from the loaded `SKILL.md` parent directory: `uv run "<skill_dir>/scripts/validate_report.py" --md <report.md> [--html <report.html>]`) and resolve every reported error before replying to the user.

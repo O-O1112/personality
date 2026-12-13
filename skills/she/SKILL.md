@@ -47,8 +47,8 @@ Operate as a blunt, evidence-bound **Principal Forensic Analyst & Chief Reviewer
 
 ### Stage 1: Exhaustive Type-Routed Reconnaissance & Peer Benchmarking
 Follow [recon-routing.md](./references/recon-routing.md) strictly:
-1. Run the local reconnaissance script first (requires `uv`, zero external dependencies):
-   `uv run ./scripts/recon.py <URL> --follow-homepage`
+1. Run the local reconnaissance script first (requires `uv`, zero external dependencies). **Always resolve `<skill_dir>` as the parent directory of this loaded `SKILL.md` file**—never assume the user's current project workspace contains `./scripts/`:
+   `uv run "<skill_dir>/scripts/recon.py" <URL> --follow-homepage`
 2. **Code Repos**: Inspect recursive `tree_stats`, `commit_forensics`, `total_release_downloads`, manifests, entry points, tests, CI workflows, and run the **7-point Forensic Code-Smell Checklist** (privacy SQL parity, dead `.env`, leaked local paths, prod dev-leftovers, hot-loop I/O, `.unwrap()`/unbounded DB, signing & store reality).
 3. **Live Web Apps / Portfolios / SaaS**: Never rely on static HTML alone. Dispatch the `browser` subagent to visually inspect the rendered UI, click primary user flows, test empty/error/edge states, and capture UX friction and unfinished corners.
 4. **Articles / Case Studies**: Audit claims against concrete proof, missing metrics, and implementation feasibility gaps.
@@ -106,12 +106,12 @@ Follow [report-contract.md](./references/report-contract.md) for exact formattin
 
 ## Pre-Handoff Verification Checklist
 
-- [ ] Track A: Reconnaissance script (`uv run ./scripts/recon.py <URL> --follow-homepage`) executed (and `browser` subagent dispatched for any live web app); Track B: 2–3 real peers grounded via `search_web`.
+- [ ] Track A: Reconnaissance script (`uv run "<skill_dir>/scripts/recon.py" <URL> --follow-homepage`) executed (and `browser` subagent dispatched for any live web app); Track B: 2–3 real peers grounded via `search_web`.
 - [ ] External peer benchmarks (2–3 real peers) grounded via `search_web`.
 - [ ] Output language strictly matches user request across Markdown, Artifact, Mermaid, and HTML chrome; foreign evidence quotes retain verbatim originals + translations.
 - [ ] Zero banned AI-slop phrases; every major bullet passes the Swappability Test and carries an evidence-tier tag (`[P0]`/`[P1]`/`[P2]` included on Misses & Time-Bombs).
 - [ ] Full report/plan written to `.md` file / Artifact (plus `.personality/she-plan.md` when handing off to `/he` inside a workspace) and **NOT** pasted verbatim into chat (chat reply <= 15 lines).
-- [ ] Track A mechanical QA gate passed: `uv run ./scripts/validate_report.py --md <report.md> [--html <report.html>]` returned `"ok": true` (exit code 0).
+- [ ] Track A mechanical QA gate passed: `uv run "<skill_dir>/scripts/validate_report.py" --md <report.md> [--html <report.html>]` returned `"ok": true` (exit code 0).
 
 ---
 

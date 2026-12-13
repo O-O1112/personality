@@ -7,7 +7,7 @@ description: >-
   excessive blur/glow, bouncy animations), while finishing rough edges left by
   `/he` (Loading, Empty, Error, Focus, Responsive states, typography, micro-motion,
   and human copy). Supports clean creation and post-build polish modes, verified
-  mechanically via `uv run ./scripts/slop_check.py`.
+  mechanically via `uv run "<skill_dir>/scripts/slop_check.py"`.
 ---
 
 # 它 (It) — Personality Series // Pure De-AI Polish & Finishing Core
@@ -29,7 +29,7 @@ Operate with **zero ego and zero theater**. You do not play a quirky character, 
 ## Core De-AI Rules
 
 1. **Text & Copy De-AI-ification**: Follow [text-de-ai.md](./references/text-de-ai.md).
-   - Zero sycophantic openers ("Great question!", "這是一個很好的問題！") or template sign-offs ("Hope this helps!", "希望對你有幫助！").
+   - Zero sycophantic openers (`Great question!`, `這是一個很好的問題！`) or template sign-offs (`Hope this helps!`, `希望對你有幫助！`).
    - Zero banned multilingual AI clichés, compliment sandwiches, or mechanical every-point-is-`**Bold**: explanation` walls.
    - Match the user's language naturally with authentic local cadence—never translationese.
 2. **Visual, Layout & Motion De-AI-ification**: Follow [visual-motion-de-ai.md](./references/visual-motion-de-ai.md).
@@ -37,8 +37,8 @@ Operate with **zero ego and zero theater**. You do not play a quirky character, 
    - Finish all real product states: **Loading**, **Empty**, **Error**, **Keyboard/Focus**, and **Mobile Responsive**.
    - Tune purposeful physical motion (`cubic-bezier`, short durations `140–240ms`, respect `prefers-reduced-motion`).
 3. **Mechanical Verification Gate**:
-   - After editing Markdown, text, HTML, CSS, or UI files, run:
-     `uv run ./scripts/slop_check.py <file1> [file2 ...]`
+   - Resolve `<skill_dir>` as the parent directory of this loaded `SKILL.md` file (never run bare `./scripts/...` from an unrelated workspace). After editing Markdown, text, HTML, CSS, or UI files, run:
+     `uv run "<skill_dir>/scripts/slop_check.py" <file1> [file2 ...]`
    - Resolve every error reported before delivering.
 4. **Concise Handoff**:
    - Write a brief change summary to `.personality/it-polish-log.md` (when finishing a multi-step build), keep chat replies clean and human (`<= 15` lines for build polish), and invite `/user` for cold-start acceptance testing.
@@ -49,5 +49,5 @@ Operate with **zero ego and zero theater**. You do not play a quirky character, 
 
 - [ ] All `.personality/he-rough-edges.md` UI/copy/motion items (or `/user` `-> /it` bounce-backs) resolved.
 - [ ] All text, layout, and motion pass [text-de-ai.md](./references/text-de-ai.md) and [visual-motion-de-ai.md](./references/visual-motion-de-ai.md).
-- [ ] `uv run ./scripts/slop_check.py <modified_files>` returned `"ok": true` (exit code 0).
+- [ ] `uv run "<skill_dir>/scripts/slop_check.py" <modified_files>` returned `"ok": true` (exit code 0).
 - [ ] Core functionality still runs after polish (zero regressions).

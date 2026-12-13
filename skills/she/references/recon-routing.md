@@ -10,9 +10,9 @@ Classify the input URL(s) before running deep inspection:
 
 | Type | Pattern Examples | Required Tooling | Primary Forensic Objective |
 | :--- | :--- | :--- | :--- |
-| **Type A: Code Repository** | `github.com/...`, `gitlab.com/...`, `bitbucket.org/...` | `uv run ./scripts/recon.py <url> --follow-homepage` + file/raw reads | Cross-check README promises against recursive directory structure, entry points, tests, CI, commit burst cadence, release downloads, and linked homepage. |
-| **Type B: Live Web App / Portfolio / SaaS** | Custom domains, `vercel.app`, `netlify.app`, `pages.dev`, `framer.website` | `uv run ./scripts/recon.py <url>` **AND** `browser` subagent | Static HTML misses client-rendered state, interactive friction, auth walls, and broken flows. Visually inspect and click through live flows. |
-| **Type C: Article / Case Study / Showcase** | Blog posts, Notion pages, Behance, Medium, Substack, Product Hunt | `uv run ./scripts/recon.py <url>` (plus `browser` if JS-rendered) | Audit narrative claims vs. concrete proof, omitted failure metrics, and hidden feasibility gaps. |
+| **Type A: Code Repository** | `github.com/...`, `gitlab.com/...`, `bitbucket.org/...` | `uv run "<skill_dir>/scripts/recon.py" <url> --follow-homepage` + file/raw reads | Cross-check README promises against recursive directory structure, entry points, tests, CI, commit burst cadence, release downloads, and linked homepage. |
+| **Type B: Live Web App / Portfolio / SaaS** | Custom domains, `vercel.app`, `netlify.app`, `pages.dev`, `framer.website` | `uv run "<skill_dir>/scripts/recon.py" <url>` **AND** `browser` subagent | Static HTML misses client-rendered state, interactive friction, auth walls, and broken flows. Visually inspect and click through live flows. |
+| **Type C: Article / Case Study / Showcase** | Blog posts, Notion pages, Behance, Medium, Substack, Product Hunt | `uv run "<skill_dir>/scripts/recon.py" <url>` (plus `browser` if JS-rendered) | Audit narrative claims vs. concrete proof, omitted failure metrics, and hidden feasibility gaps. |
 | **Type D: Hybrid (Repo + Live Demo)** | GitHub repo linking to a deployed app, or web app linking to source | Execute **both** Type A and Type B routines | Explicitly audit **Promise-vs-Reality Drift** between source code capabilities and deployed UX. |
 
 ---
@@ -20,7 +20,7 @@ Classify the input URL(s) before running deep inspection:
 ## 2. Type-Specific Deep Inspection Checklists
 
 ### Type A — Code Repository Deep Dive
-1. **Run `recon.py` first** (`uv run ./scripts/recon.py <url> --follow-homepage`) to obtain repository metadata, recursive `tree_stats`, `commit_forensics`, `total_release_downloads`, language breakdown, manifest detection, README excerpt, and automatic `homepage_recon`.
+1. **Run `recon.py` first** (resolve `<skill_dir>` from the loaded `SKILL.md` parent folder; never run bare `./scripts/recon.py` from an external project CWD): `uv run "<skill_dir>/scripts/recon.py" <url> --follow-homepage` to obtain repository metadata, recursive `tree_stats`, `commit_forensics`, `total_release_downloads`, language breakdown, manifest detection, README excerpt, and automatic `homepage_recon`.
 2. **Inspect Core Engineering Signals** (fetch raw files or inspect repo contents when accessible):
    - **Manifest & Dependencies**: Heavy frameworks for a tiny utility? Unpinned or conflicting packages? Dead dependencies?
    - **Entry Point & Architecture**: Where does real business logic live vs. boilerplate? Is the core idea actually implemented, or mocked/stubbed?

@@ -131,6 +131,33 @@ def main() -> int:
             errors.append(f"Python syntax error in {pyf}: {exc}")
     summary["python_scripts_compiled"] = compiled
 
+    # 7. Cross-directory CLI execution check (must work from outside the plugin directory)
+    cli_targets = (
+        root / "skills" / "she" / "scripts" / "recon.py",
+        root / "skills" / "she" / "scripts" / "validate_report.py",
+        root / "skills" / "it" / "scripts" / "slop_check.py",
+    )
+    cross_dir_rc: dict[str, int] = {}
+    uv_bin = shutil.which("uv")
+    if uv_bin:
+        with tempfile.TemporaryDirectory() as ext_cwd:
+            for script_path in cli_targets:
+                res = subprocess.run(
+                    [uv_bin, "run", str(script_path), "--help"],
+                    cwd=ext_cwd,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                )
+                rel_key = str(script_path.relative_to(root))
+                cross_dir_rc[rel_key] = res.returncode
+                if res.returncode != 0:
+                    errors.append(f"Cross-dir execution failed for {rel_key}: {res.stderr.strip()}")
+        summary["cross_dir_cli_rc"] = cross_dir_rc
+    else:
+        warnings.append("uv binary not found; skipped cross-directory CLI execution check.")
+
     payload = {
         "ok": len(errors) == 0,
         "summary": summary,
