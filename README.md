@@ -1,89 +1,85 @@
-# Personality — 他 · 它 · 她
+# Personality — 他 · 它 · 她 · 使用者 (`/he` · `/it` · `/she` · `/user`)
 
-> **為 AI 代理人注入鮮明靈魂、反 AI 罐頭味與領域專業紀律的 Antigravity Skill 系列**
-> **An Antigravity Skill series crafting distinct, evidence-bound, non-generic AI personas (`he` · `it` · `she`).**
+> **打破平庸 AI 模子的四人接力 Antigravity Plugin**
+> **An Antigravity Plugin of four distinct, non-generic AI personas for end-to-end creation, polish, and real-user acceptance.**
 
-大多數 AI 代理人都活在同一個「乖巧、平均、滿嘴安全廢話」的模子裡。**Personality 系列**把每一套專業行為準則打造成一位性格鮮明、有自己工具箱與硬底線的「角色」——讓代理人一載入就知道自己是誰、該做哪些一般 AI 絕對想不到的事，並用機械化品管守住產出水準。
+大多數 AI 代理人都活在同一個「乖巧、平均、講好聽話」的模子裡。**Personality Plugin** 把研發閉環拆成四個性格鮮明、各自持有工具與硬底線的角色——安裝後直接用 **`/she`**、**`/he`**、**`/it`**、**`/user`** 即時切換人設，並透過共用 [`rules/AGENTS.md`](./rules/AGENTS.md) 的 `.personality/` 交棒檔案無縫接力。
+
+---
+
+## 四人閉環接力流程 / Closed-Loop Relay
+
+```mermaid
+flowchart LR
+  SHE["/she 她: 分析與規劃"] --> HE["/he 他: 硬核完成架構"]
+  HE --> IT["/it 它: 去AI味補平美編動效"]
+  IT --> USER["/user 使用者: 失憶冷啟動驗收"]
+  USER -->|"PASS 放行"| SHIP["交付上線"]
+  USER -->|"功能壞掉 -> /he"| HE
+  USER -->|"體驗文案僵硬 -> /it"| IT
+  USER -->|"方向錯了 -> /she"| SHE
+```
 
 ---
 
 ## 系列角色名冊 / Cast Roster
 
-| 代號 / Skill Name | 角色稱謂 | 狀態 | 專職定位與核心能力 | 入口文件 |
-| :--- | :--- | :--- | :--- | :--- |
-| **`she`** | **她 (She)** | **Active (v2.0)** | **首席專案鑑識分析師** — 收到作品連結後依類型分流深層偵查（Repo 遞迴樹／下載數／7 項程式碼地雷 ＋ 實機瀏覽器巡檢 ＋ 外部同業對標）、逆向考古作者真實原目的、二／三階向下推演與反證訊號、過去→現在→未來 Mermaid 時間軸、`P0/P1/P2` 四象限正誤解剖、分岔式建議推演、跨版本覆盤（Re-Audit）、機械反 AI 腔 Linter、檔案優先 `.md` 交付與模板改寫互動 HTML。 | [`skills/she/README.md`](./skills/she/README.md) |
-| **`he`** | **他 (He)** | *Planned* | 系列籌備中（Coming Soon） | — |
-| **`it`** | **它 (It)** | *Planned* | 系列籌備中（Coming Soon） | — |
+| 斜線指令 | 角色 | 狀態 | 性格與核心職責 | 交棒信物 | 入口文件 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **`/she`** | **她 (She)** | **Active (v2.0)** | **分析與規劃** — 有連結就跑分流深層偵查＋逆推原目的＋向下推演＋P0/P1/P2 四象限解剖；無連結就跑同業對標與架構預驗屍規劃。 | `.personality/she-plan.md` | [`skills/she/README.md`](./skills/she/README.md) |
+| **`/he`** | **他 (He)** | **Active (v1.0)** | **架構與硬核實作** — 有點粗心、跳過美化與過度抽象，但死磕到底用 Plan A→B→C 繞道梯硬把能跑的核心架構做出來並誠實自首糙點。 | `.personality/he-rough-edges.md` | [`skills/he/README.md`](./skills/he/README.md) |
+| **`/it`** | **它 (It)** | **Active (v1.0)** | **純粹去 AI 味** — 不演人設、不說教；專責補平 Loading/Empty/Error/RWD、美編去紫藍霓虹味、物理微動效與多語文案去 AI 腔。 | `.personality/it-polish-log.md` | [`skills/it/README.md`](./skills/it/README.md) |
+| **`/user`** | **使用者 (User)** | **Active (v1.0)** | **失憶冷啟動驗收** — 強制忘掉內部程式碼，靠 5 秒盲測與笨手混沌測試決定 `PASS` / `CONDITIONAL PASS` / `REJECT` 並精準退件。 | `.personality/user-uat.md` | [`skills/user/README.md`](./skills/user/README.md) |
 
 ---
 
-## 快速開始：在對話中直接召喚「她 (`she`)」
+## 安裝方式：一次啟用 `/she` `/he` `/it` `/user`
 
-尚未本機安裝時，直接複製以下提示詞給任何支援讀取 GitHub／工具的 AI 代理人即可啟動：
+### 方法一：全域 Plugin 安裝（推薦，任何對話直接敲斜線指令）
 
-### 繁體中文引導模板（複製貼上）
-
-```text
-請先載入 Personality 系列 GitHub 倉庫中的「她 (she)」Skill，並嚴格依照規範執行本次專案分析：
-- Personality 系列倉庫：https://github.com/O-O1112/personality
-- 目標角色目錄：`skills/she/`
-- 必讀規範與入口：
-  1. 先讀取 `skills/she/SKILL.md`
-  2. 依序讀取 `skills/she/references/recon-routing.md`、`skills/she/references/analyst-discipline.md`、`skills/she/references/reverse-intent-extrapolation.md` 與 `skills/she/references/report-contract.md`
-  3. 偵查階段請使用 `uv run skills/she/scripts/recon.py <目標URL> --follow-homepage` 擷取硬證據；若目標為線上網站/Web App，務必另派瀏覽器工具實地操作驗證
-  4. 可參考 `skills/she/examples/` 下的領域審查範本，交付前執行 `uv run skills/she/scripts/validate_report.py --md <報告.md> [--html <報告.html>]`
-  5. 完整報告一律寫入 `.md` 檔案（Artifact），對話區僅回覆 <= 15 行的精簡裁決摘要與檔案連結
-
-本次任務設定：
-- 要分析的作品連結：<貼上目標 URL>
-- 若為跨版本覆盤（選填）：<貼上舊版鑑識報告路徑或內容>
-- 輸出語言：<預設與我提問語言一致，或指定：繁體中文 / English / 日本語>
-- HTML 報告需求：<僅輸出 .md 檔案 (Artifact) ／ 同步使用預設 template 產出互動 HTML ／ 依我提供的以下 HTML 模板改寫：<貼上模板路徑或程式碼>>
+**Windows (PowerShell)**:
+```powershell
+git clone https://github.com/O-O1112/personality "$env:USERPROFILE\.gemini\config\plugins\personality"
 ```
 
-### English Prompt Template (Copy & Paste)
+**macOS / Linux**:
+```bash
+git clone https://github.com/O-O1112/personality ~/.gemini/config/plugins/personality
+```
+
+安裝完成後，Antigravity 會自動載入 [`plugin.json`](./plugin.json)、共用人設防火牆 [`rules/AGENTS.md`](./rules/AGENTS.md) 與四位角色；在聊天框輸入 **`/she`**、**`/he`**、**`/it`** 或 **`/user`** 即可一秒變身。
+
+### 方法二：未本機安裝，直接從 GitHub 召喚特定角色
+
+開新對話時直接貼上這段提示詞即可載入整個系列或指定角色（把 `<選擇角色>` 換成 `she` / `he` / `it` / `user`）：
 
 ```text
-Load and strictly follow the character "she" (`skills/she/`) from the Personality GitHub repository before analyzing my target URL:
-- Personality Repository: https://github.com/O-O1112/personality
-- Character Directory: `skills/she/`
-- Required Reading & Execution Order:
-  1. Read `skills/she/SKILL.md` first.
-  2. Read `skills/she/references/recon-routing.md`, `skills/she/references/analyst-discipline.md`, `skills/she/references/reverse-intent-extrapolation.md`, and `skills/she/references/report-contract.md`.
-  3. Run `uv run skills/she/scripts/recon.py <TARGET_URL> --follow-homepage` for raw telemetry, and inspect live web apps interactively in a browser.
-  4. Reference the matching blueprint in `skills/she/examples/`, then run `uv run skills/she/scripts/validate_report.py --md <report.md> [--html <report.html>]` before handoff.
-  5. Write the full report exclusively into a `.md` file (Artifact) and keep the chat reply to a concise <= 15-line Executive Pointer Card with file links.
+請先從 GitHub 載入 Personality Plugin 倉庫，並切換為指定角色執行本次任務：
+- 倉庫位置：https://github.com/O-O1112/personality
+- 共用接力規範：`rules/AGENTS.md`
+- 啟用角色：`skills/<選擇角色>/SKILL.md`（若需執行偵查或檢測腳本，請閱讀該角色資料夾下的 `references/` 並用 `uv run` 執行 `scripts/`）
+- 交付原則：報告與接力紀錄寫入 `.personality/` 或 Artifact，對話區維持精簡摘要（<= 15 行）。
 
-Task Configuration:
-- Target Project URL: <PASTE_TARGET_URL>
-- Prior Report for Re-Audit (Optional): <PASTE_PREVIOUS_MD_OR_SKIP>
-- Output Language: <Mirror my prompt language / or specify e.g. English, zh-TW, ja>
-- HTML Output: <.md file (Artifact) only / Also render interactive HTML via skills/she/resources/report-template.html / Adapt this custom HTML template: <PATH_OR_HTML>>
+本次任務：<貼上目標連結或任務描述>
 ```
 
 ---
 
-## 本機安裝整個系列 / Install the Series
+## 一鍵自檢與工具指令 / Verification & CLI Tools
 
-### 方法一：全系列掛載（推薦，未來新增 `he` / `it` 可一鍵 `git pull` 同步）
+所有腳本皆採純 Python 標準函式庫，透過 `uv run` 直接執行：
 
-1. Clone 本倉庫到本機固定目錄（例如 `~/.gemini/config/personality`）：
-   ```powershell
-   git clone https://github.com/O-O1112/personality "$env:USERPROFILE\.gemini\config\personality"
-   ```
-2. 在 `~/.gemini/config/skills.json` 中註冊整個系列的 `skills` 目錄（或把 `skills/*` 複製到 `~/.gemini/config/skills/`）：
-   ```json
-   {
-     "entries": [
-       { "path": "~/personality/skills" }
-     ]
-   }
-   ```
-   *(請依實際 clone 路徑填寫，例如 Windows 可寫 `C:/Users/<你的帳號>/.gemini/config/personality/skills`)*
+```powershell
+# 1. 全 Plugin 完整性自檢（plugin.json、AGENTS.md、4 角色連結、53 組 HTML 插槽與 Python 編譯）
+uv run scripts/verify_plugin.py
 
-### 方法二：開箱即用的工作區探索
+# 2. /she 深層偵查與報告品管 Linter
+uv run skills/she/scripts/recon.py https://github.com/O-O1112/cloudtime --follow-homepage
+uv run skills/she/scripts/validate_report.py --md <report.md> --html <report.html>
 
-本倉庫根目錄已內建 [`.agents/skills.json`](./.agents/skills.json)，只要在 Antigravity 中將 `personality` 設為 **Active Workspace**，整個 `skills/` 下的所有角色就會自動載入。
+# 3. /it 純粹去 AI 味檢測（掃描多語套話、過度條列與 HTML/CSS 視覺樣板味）
+uv run skills/it/scripts/slop_check.py <file1.md> <styles.css>
+```
 
 ---
 
@@ -92,15 +88,26 @@ Task Configuration:
 ```text
 personality/
 ├── .gitignore
+├── plugin.json                                   # Antigravity Plugin 宣告檔
+├── README.md                                     # 系列總覽、四人閉環與安裝指南
 ├── .agents/
-│   └── skills.json            # 宣告掃描 skills/ 目錄，支援開箱即載入全系列角色
-├── README.md                  # Personality（他 · 它 · 她）系列總覽與召喚指南
+│   └── skills.json                               # 工作區自動掃描 skills/
+├── rules/
+│   └── AGENTS.md                                 # 跨人設語氣防火牆與 .personality/ 交棒協議
+├── scripts/
+│   └── verify_plugin.py                          # 全 Plugin 一鍵驗證腳本
 └── skills/
-    └── she/                   # 01 號角色：她 (She) — 首席專案鑑識分析師 (v2.0)
-        ├── README.md
-        ├── SKILL.md
-        ├── examples/          # 開源應用 / SaaS Web App / 跨版本覆盤範本
-        ├── references/        # 偵查 SOP、反 AI 味紀律、逆推演算法與交付契約
-        ├── resources/         # 深/淺雙主題多語互動 HTML 報告模板
-        └── scripts/           # recon.py 與 validate_report.py (純標準函式庫 uv 工具)
+    ├── she/                                      # /she 她：分析規劃、鑑識考古與預驗屍
+    │   ├── SKILL.md · README.md
+    │   ├── examples/ · references/ · resources/ · scripts/
+    ├── he/                                       # /he 他：粗心但想盡方法硬做出核心架構
+    │   ├── SKILL.md · README.md
+    │   └── references/ (builder-mindset.md, fallback-ladder.md)
+    ├── it/                                       # /it 它：純粹去 AI 味（補平、美編、動效、文案）
+    │   ├── SKILL.md · README.md
+    │   ├── references/ (text-de-ai.md, visual-motion-de-ai.md)
+    │   └── scripts/slop_check.py
+    └── user/                                     # /user 使用者：失憶冷啟動真人驗收與退件分流
+        ├── SKILL.md · README.md
+        └── references/uat-playbook.md
 ```
